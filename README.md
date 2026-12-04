@@ -1,6 +1,6 @@
 SVG to TTF conversion
 =====================
-![Docker Pulls](https://img.shields.io/docker/pulls/gonicus/svg-to-ttf) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 In some cases you've got the task to integrate lots of icons into your application. All
 these icons need to be scaleable to play well with high DPI displays, and should be
@@ -30,47 +30,6 @@ passing in the original SVG path.
 
 Installation
 ============
-
-As it needs fontawesome and its python bindings, we recommend using the pre-built *docker*
-image. All you need is `docker`/`podman` and access to *docker hub*. On a Unix style system,
-you can install the wrapper script like this:
-
-```sh
-curl https://raw.githubusercontent.com/gonicus/svg-to-ttf/master/svg-to-ttf --output svg-to-ttf
-chmod +x svg-to-ttf
-mv svg-to-ttf ~/.local/bin
-hash -r
-```
-
-Move *svg-to-ttf* to a directory in `PATH` of your choice (e.g. `~/.local/bin`). Test it for
-the first time and let *docker* pull some layers first:
-
-```sh
-svg-to-ttf --help
-```
-
-```
-usage: svg-to-ttf [-h] [--font-name FONT_NAME] [--copyright COPYRIGHT] [--output OUTPUT] [--strip-bounding-rect] [--qt] [--qml-namespace QML_NAMESPACE] [--qml-element QML_ELEMENT] source
-
-positional arguments:
-  source
-
-optional arguments:
-  -h, --help            show this help message and exit
-  --font-name FONT_NAME
-                        name of the generated font
-  --copyright COPYRIGHT
-                        copyright notice placed inside the generated TTF file
-  --output OUTPUT       path where generated files are placed
-  --strip-bounding-rect
-                        path where generated files are placed
-  --qt                  whether to build Qt/QML style output files
-  --qml-namespace QML_NAMESPACE
-                        name of the QML namespace used in your .pro file
-  --qml-element QML_ELEMENT
-                        name of the QML icon element for this font
-
-```
 
 
 From source
