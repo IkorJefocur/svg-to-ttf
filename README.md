@@ -28,6 +28,12 @@ them in a TTF file and maintains a map where the font's character index is looke
 passing in the original SVG path.
 
 
+Fork notice
+===========
+
+The purpose of this fork was to make nice icons for my polybar config. If you're using text-based status bars you may find it useful too.
+
+
 Installation
 ============
 
