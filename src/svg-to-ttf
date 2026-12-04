@@ -31,6 +31,7 @@ class SVGProcessor:
     _out_path = '.'
     _strip_rect = False
     _qt = False
+    _monospace = True
 
     def __init__(self, source_path, spool):
         self._path = source_path
@@ -43,7 +44,8 @@ class SVGProcessor:
 
         for path in Path(self._path).rglob('*.svg'):
             try:
-                svg = BeautifulSoup(open(path).read().encode('utf-8'), 'xml')
+                with open(path) as file:
+                    svg = BeautifulSoup(file.read().encode('utf-8'), 'xml')
             except FileNotFoundError:
                 print(f"{Colors.FAIL}✗{Colors.ENDC} file not found {Colors.BOLD}{path}{Colors.ENDC}")
                 return
@@ -53,12 +55,13 @@ class SVGProcessor:
                 with open(spool_name, 'w') as f:
                     f.write(svg.prettify(formatter=XMLFormatter()))
 
-                objects[index] = spool_name
+                objects[index] = spool_name, SVGMetadata(svg, self.monospace)
                 objects_lt[index] = os.path.splitext(str(path)[len(self._path) + 1:])[0]
                 index += 1
 
         # Do font processing
-        if self._make_font(objects):
+        success = self._make_font(objects)
+        if success:
             self._write_header()
             self._write_cpp(objects_lt)
             if self._qt:
@@ -201,11 +204,7 @@ Item {
     def _process(self, svg, path):
         # Skip icons that have no square dimensions
         main = svg.find('svg')
-        if 'width' in main and 'height' in main:
-            if main['width'] != main['height']:
-                print(f"{Colors.WARN}⚠{Colors.ENDC} {Colors.BOLD}{path}{Colors.ENDC} aspect ratio is not 1:1 - skipping")
-                return False
-
+        if main['width'] and main['height']:
             # Remove unit from size
             width = int(re.findall(r'\d+', main['width'])[0])
             height = int(re.findall(r'\d+', main['height'])[0])
@@ -251,7 +250,7 @@ Item {
         font.fullname = self._font_name
         font.copyright = self._copyright
 
-        for index, path in objects.items():
+        for index, (path, meta) in objects.items():
             if first:
                 char = font.createChar(87)
                 char.importOutlines(str(path))
@@ -264,6 +263,8 @@ Item {
             except FileNotFoundError:
                 print(f"{Colors.FAIL}✗{Colors.ENDC} file not found {Colors.BOLD}{path}{Colors.ENDC}")
                 return False
+
+            char.width = round(char.width * meta.aspect_ratio)
 
         font.selection.all()
 
@@ -320,6 +321,12 @@ Item {
     def __get_qml_namespace(self):
         return self._qml_namespace
 
+    def __set_monospace(self, data):
+        self._monospace = data
+
+    def __get_monospace(self):
+        return self._monospace
+
     font_name = property(__get_font_name, __set_font_name)
     out = property(__get_out_path, __set_out_path)
     copyright = property(__get_copyright, __set_copyright)
@@ -327,6 +334,18 @@ Item {
     qt = property(__get_qt, __set_qt)
     qml_namespace = property(__get_qml_namespace, __set_qml_namespace)
     qml_element = property(__get_qml_element, __set_qml_element)
+    monospace = property(__get_monospace, __set_monospace)
+
+class SVGMetadata:
+
+    aspect_ratio = 1.0
+
+    def __init__(self, svg, monospace = True):
+        if not monospace:
+            main = svg.find('svg')
+            if main['viewBox']:
+                _, _, width_str, height_str = main['viewBox'].split(' ')
+                self.aspect_ratio = float(width_str) / float(height_str)
 
 
 if __name__ == '__main__':
@@ -335,10 +354,11 @@ if __name__ == '__main__':
     parser.add_argument('--font-name', help='name of the generated font', default='IconFont')
     parser.add_argument('--copyright', help='copyright notice placed inside the generated TTF file', default='(C) 2020 GONICUS GmbH')
     parser.add_argument('--output', help='path where generated files are placed', default='.')
-    parser.add_argument('--strip-bounding-rect', action="store_true", help='path where generated files are placed')
-    parser.add_argument('--qt', action="store_true", help='whether to build Qt/QML style output files')
+    parser.add_argument('--strip-bounding-rect', action='store_true')
+    parser.add_argument('--qt', action='store_true', help='whether to build Qt/QML style output files')
     parser.add_argument('--qml-namespace', help='name of the QML namespace used in your .pro file', default='IconApp')
     parser.add_argument('--qml-element', help='name of the QML icon element for this font', default='Icon')
+    parser.add_argument('--var-width', help='create variable-width font based on viewBox instead of monospace', action='store_true')
     args = parser.parse_args()
 
     with tempfile.TemporaryDirectory() as spool:
@@ -350,6 +370,7 @@ if __name__ == '__main__':
         processor.qt = args.qt
         processor.qml_element = args.qml_element
         processor.qml_namespace = args.qml_namespace
+        processor.monospace = not args.var_width
         processor.run()
 
     del processor
